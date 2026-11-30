@@ -351,8 +351,7 @@ STIL, TIEFE UND GEWICHTUNG:
 - Schreibe wie eine erfahrene Wirtschaftsredaktion für interne Leser: sachlich, zugänglich, flüssig und anschaulich anhand konkreter Artikelinformationen.
 - Verwende vollständige Absätze, aktive Verben und natürliche Übergänge. Vermeide Telegrammstil, Amtsdeutsch, Floskeln und eine bloße Aneinanderreihung von Meldungen.
 - Entwickle je Abschnitt die zentrale Nachricht, relevante Details und die durch die Quellen belegten Zusammenhänge. Benenne Unterschiede zwischen Unternehmen, Positionen oder Entwicklungen, wenn die Artikel sie hergeben.
-- Richte die Länge nach der inhaltlichen Vielfalt und Relevanz der Artikellage aus. Wichtige Themen mit mehreren unterschiedlichen Entwicklungen brauchen mehrere Absätze; dünn belegte Themen bleiben kurz. Fülle fehlende Substanz nicht mit Wiederholungen auf.
-- Tagesberichte sollen die wesentlichen Entwicklungen des Tages verständlich erklären. Wochenberichte sollen die gesamte Woche zusammenführen und bei entsprechender Artikellage ausführlicher auf Entwicklungen, Gemeinsamkeiten und Gegensätze eingehen.
+{report_length_block}
 - Berücksichtige alle bereitgestellten Artikel bei der Themenauswahl und Gewichtung, unabhängig von ihrer Position in der Liste. Bündele Mehrfachberichte über dasselbe Ereignis; ihre Anzahl allein macht ein Thema nicht wichtiger. Nicht jeder Artikel muss einzeln nacherzählt werden.
 - Die Executive Summary soll die prägenden Themen in zusammenhängender Prosa einordnen und ihre belegte Bedeutung verständlich machen.
 - Trenne berichtete Fakten von deiner daraus abgeleiteten Einschätzung. Formuliere mögliche Folgen als Einschätzung, benenne Unsicherheit und leite nur ab, was durch die Artikel gestützt ist.
@@ -373,7 +372,7 @@ Antworte ausschliesslich mit einem JSON-Objekt (kein Markdown, keine Erklaerunge
       "titel": "Sektor- oder Abschnittsname",
       "sektor": "einer der vorgegebenen Sektoren oder leer bei Fallback-Abschnitten",
       "kategorie": "markt oder wettbewerber oder eigene_produkte oder sonstige",
-      "inhalt": "Ausformulierter Abschnitt mit zentraler Nachricht, konkreten Details und belegten Zusammenhängen; bei mehreren relevanten Entwicklungen mehrere Absätze, ausschliesslich aus den bereitgestellten Artikeln",
+      "inhalt": "Ausformulierter Abschnitt mit zentraler Nachricht, konkreten Details und belegten Zusammenhängen, ausschliesslich aus den bereitgestellten Artikeln",
       "source_ids": [123, 456]
     }}
   ],
@@ -3105,6 +3104,15 @@ def generate_daily_report(articles: list, date: str, mode: str = "daily",
         report_type=report_type,
         date=date,
         total=len(articles),
+        report_length_block=(
+            "- Fasse die Woche prägnant und gut erfassbar zusammen. Priorisiere relevante neue Entwicklungen; vermeide Wiederholungen zwischen Zusammenfassung, Abschnitten und Einschätzung.\n"
+            "- Executive Summary: höchstens 3 kurze Sätze. Je Abschnitt in der Regel 2 bis 4 kurze Sätze in einem Absatz; nur bei mehreren wirklich wichtigen Entwicklungen ausnahmsweise bis zu 6 Sätze.\n"
+            "- Einschätzung: höchstens 2 kurze Sätze zu konkreter Bedeutung oder offenen Fragen; wenn nicht belegbar, leer lassen. Top-Themen: höchstens 5 kurze Stichworte.\n"
+            "- Verdichte verwandte Meldungen, statt jeden Artikel nachzuerzählen. Bewahre wichtige Unterschiede und konkrete Fakten; kürze weniger relevante Details."
+            if mode == "weekly" else
+            "- Richte die Länge nach der inhaltlichen Vielfalt und Relevanz der Artikellage aus. Wichtige Themen mit mehreren unterschiedlichen Entwicklungen brauchen mehrere Absätze; dünn belegte Themen bleiben kurz. Fülle fehlende Substanz nicht mit Wiederholungen auf.\n"
+            "- Tagesberichte sollen die wesentlichen Entwicklungen des Tages verständlich erklären."
+        ),
         report_structure_block=_report_structure_block(preset_sectors),
         previous_report_block=_previous_report_block(previous_report) if mode == "weekly" else "",
         articles_text=_build_report_article_blocks(articles, preset_sectors),
