@@ -357,11 +357,11 @@
                   {% endif %}
 
                   {% if can_edit_current_workspace %}
-                    {# Pin button – triggers AI on pin, saves scroll on both pin & unpin #}
+                    {# Pinning runs without navigating away from the feed. #}
                     <form method="post"
                           action="{{ url_for('pin_artikel', article_id=article.id) }}"
-                          class="article-action-form save-scroll-form{% if article.is_pinned %} confirm-unpin-form{% elif ai_configured %} ai-analyse-form{% endif %}"
-                          {% if article.is_pinned %}data-article-title="{{ article.title }}"{% endif %}>
+                          class="article-action-form async-pin-form{% if article.is_pinned %} confirm-unpin-form{% endif %}"
+                          data-article-title="{{ article.title }}">
                       <button class="btn article-action-btn feed-action-btn {% if article.is_pinned %}btn-warning{% else %}btn-outline-warning{% endif %}"
                               aria-label="{% if article.is_pinned %}Entpinnen{% else %}Pinnen und KI-Analyse starten{% endif %}"
                               title="{% if article.is_pinned %}Entpinnen{% else %}Pinnen & KI-Analyse starten{% endif %}">
@@ -369,6 +369,7 @@
                         <span class="article-action-label">{% if article.is_pinned %}Entpinnen{% else %}Pinnen{% endif %}</span>
                       </button>
                     </form>
+                    <span class="small text-muted pin-status" role="status" aria-live="polite"></span>
 
                     <form method="post"
                           action="{{ url_for('analyse_artikel', article_id=article.id) }}"

@@ -986,27 +986,34 @@ def analyse_artikel(article_id):
 
 @app.route("/artikel/<int:article_id>/pin", methods=["POST"])
 def pin_artikel(article_id):
+    asynchronous = request.headers.get("X-Requested-With") == "XMLHttpRequest"
+    def respond(message=None, category="info", status=200, pinned=None):
+        if asynchronous:
+            return jsonify(message=message, category=category, pinned=pinned), status
+        if message:
+            flash(message, category)
+        return redirect(request.referrer or url_for("newsfeed"))
+
     article = db.get_article(article_id)
     if article is None:
-        flash("Artikel nicht gefunden.", "warning")
-        return redirect(request.referrer or url_for("newsfeed"))
+        return respond("Artikel nicht gefunden.", "warning", 404)
 
     currently_pinned = bool(article["is_pinned"])
 
     if currently_pinned and request.form.get("confirm_unpin") != "1":
-        flash("Bitte bestätige das Entpinnen des Artikels.", "warning")
-        return redirect(request.referrer or url_for("newsfeed"))
+        return respond("Bitte bestätige das Entpinnen des Artikels.", "warning", 400)
 
     # Pinning (not unpinning) → fetch fulltext, then run AI
     if not currently_pinned:
         duplicate = db.get_pinned_duplicate_article(article_id)
         if duplicate:
-            flash(
+            return respond(
                 f"Duplikat erkannt: „{duplicate['title']}“ ist bereits in den kuratierten Artikeln gepinnt.",
-                "info",
+                "info", 409,
             )
-            return redirect(request.referrer or url_for("newsfeed"))
 
+        message = None
+        category = "info"
         full_text = None
         if article["url"]:
             try:
@@ -1038,7 +1045,8 @@ def pin_artikel(article_id):
                 db.delete_article_chunks(article_id)
                 categorizer.invalidate()
             except Exception as e:
-                flash(f"KI-Analyse beim Pinnen fehlgeschlagen: {e}", "warning")
+                message = f"KI-Analyse beim Pinnen fehlgeschlagen: {e}"
+                category = "warning"
         else:
             # Fulltext unavailable – store sentinel so the UI shows a clear message
             db.update_article_ai(
@@ -1052,17 +1060,17 @@ def pin_artikel(article_id):
                 ai_generated=False,
             )
             if ai.is_configured():
-                flash(
+                message = (
                     "Volltext konnte nicht geladen werden – "
                     "keine KI-Zusammenfassung möglich. "
-                    "Du kannst die Felder in den kuratierten Artikeln manuell ausfüllen.",
-                    "info",
+                    "Du kannst die Felder in den kuratierten Artikeln manuell ausfüllen."
                 )
 
     db.toggle_pin(article_id)
     if currently_pinned:
         db.delete_article_chunks(article_id)
-    return redirect(request.referrer or url_for("newsfeed"))
+    return respond(message if not currently_pinned else None,
+                   category if not currently_pinned else "info", pinned=not currently_pinned)
 
 
 @app.route("/artikel/<int:article_id>/loeschen", methods=["POST"])

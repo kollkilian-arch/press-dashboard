@@ -250,8 +250,9 @@
   const unpinSubmitBtn = document.getElementById('confirm-unpin-submit');
   let pendingUnpinForm = null;
 
-  document.querySelectorAll('form.confirm-unpin-form').forEach(function (form) {
+  document.querySelectorAll('form.confirm-unpin-form, form.async-pin-form').forEach(function (form) {
     form.addEventListener('submit', function (event) {
+      if (!form.classList.contains('confirm-unpin-form')) return;
       if (form.querySelector('input[name="confirm_unpin"][value="1"]')) return;
 
       event.preventDefault();
@@ -306,6 +307,44 @@
       pendingUnpinForm = null;
     });
   }
+
+  document.querySelectorAll('form.async-pin-form').forEach(function (form) {
+    form.addEventListener('submit', async function (event) {
+      if (event.defaultPrevented) return;
+      event.preventDefault();
+      const button = form.querySelector('button');
+      const status = form.nextElementSibling;
+      const wasPinned = form.classList.contains('confirm-unpin-form');
+      button.disabled = true;
+      button.setAttribute('aria-busy', 'true');
+      status.textContent = wasPinned ? 'Entpinnen …' : 'Wird gepinnt und analysiert …';
+      status.className = 'small text-muted pin-status';
+      try {
+        const response = await fetch(form.action, {
+          method: 'POST', body: new FormData(form),
+          headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.message || 'Die Aktion ist fehlgeschlagen.');
+        form.classList.toggle('confirm-unpin-form', result.pinned);
+        button.classList.toggle('btn-warning', result.pinned);
+        button.classList.toggle('btn-outline-warning', !result.pinned);
+        button.querySelector('i').className = result.pinned ? 'bi bi-pin-fill' : 'bi bi-pin';
+        button.querySelector('.article-action-label').textContent = result.pinned ? 'Entpinnen' : 'Pinnen';
+        button.title = result.pinned ? 'Entpinnen' : 'Pinnen und KI-Analyse starten';
+        button.setAttribute('aria-label', button.title);
+        status.textContent = result.message || (result.pinned ? 'Gepinnt' : 'Entpinnt');
+        if (result.category === 'warning') status.className = 'small text-warning pin-status';
+      } catch (error) {
+        status.textContent = error.message || 'Die Aktion ist fehlgeschlagen. Bitte erneut versuchen.';
+        status.className = 'small text-danger pin-status';
+      } finally {
+        form.querySelector('input[name="confirm_unpin"]')?.remove();
+        button.disabled = false;
+        button.removeAttribute('aria-busy');
+      }
+    });
+  });
 
   // ── Article detail overlay ─────────────────────────────────────────────────
   const articleModalEl = document.getElementById('article-page-modal');
