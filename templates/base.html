@@ -27,7 +27,7 @@
 <body class="bg-light app-body{% if is_embedded_overlay %} article-overlay-body{% endif %}">
 
 {% if not is_embedded_overlay %}
-<nav class="navbar navbar-expand-lg navbar-dark shadow-sm sticky-top app-navbar">
+<nav class="navbar navbar-expand-xxl navbar-dark shadow-sm sticky-top app-navbar">
   <div class="container-fluid">
     <a class="navbar-brand brand-lockup" href="{{ url_for('dashboard') }}" aria-label="PresseRadar Dashboard">
       <span class="brand-mark brand-mark-tile" aria-hidden="true">
@@ -35,7 +35,7 @@
       </span>
       <span class="brand-wordmark"><span>Presse</span><strong>Radar</strong></span>
     </a>
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav">
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav" aria-controls="nav" aria-expanded="false" aria-label="Navigation öffnen">
       <span class="navbar-toggler-icon"></span>
     </button>
     <div class="collapse navbar-collapse" id="nav">
@@ -91,7 +91,7 @@
           </li>
         {% endif %}
       </ul>
-      <div class="d-flex gap-2 align-items-center">
+      <div class="navbar-actions d-flex flex-wrap gap-2 align-items-center">
         {% with theme_toggle_nav = true %}{% include '_theme_toggle.html' %}{% endwith %}
         {% if can_edit %}
           <form method="post" action="{{ url_for('api_fetch_all') }}" class="feed-refresh-form">
